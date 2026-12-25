@@ -1,11 +1,12 @@
 import { BOOKING_HONEYPOT, bookingLimits, isStayTaken, nightsBetween, places, plural, sayDay, sayStay } from "@shared/booking";
+import { offerFor, quoteStay, sayEuros } from "@shared/pricing";
 import { paths } from "@shared/routes";
 import { type FormEvent, type InputHTMLAttributes, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { container, heading } from "@/components/site/blocks";
-import { phone } from "@/content/stay";
 import { ApiError, api } from "@/lib/api";
 import { usePageMeta } from "@/lib/page-meta";
+import { phoneHref, useSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { Calendar } from "./calendar";
 import { initialStay } from "./initial-stay";
@@ -14,8 +15,9 @@ import { useTakenPeriods } from "./use-taken-periods";
 const subheading = "font-bold text-[26px] text-burgundy leading-tight";
 const fieldLabel = "flex flex-col gap-1.5 font-bold text-base text-burgundy leading-[1.3]";
 const field =
-  "min-h-[52px] w-full rounded-[2px] border-2 border-input bg-white px-3.5 font-medium text-[17px] text-ink aria-invalid:border-raspberry";
-const stepButton = "h-12 w-[52px] cursor-pointer font-bold text-2xl text-raspberry disabled:cursor-default disabled:opacity-40";
+  "min-h-[52px] w-full rounded-[2px] border-2 border-input bg-white px-3.5 font-medium text-[17px] text-ink transition-colors hover:border-burgundy focus:border-burgundy aria-invalid:border-raspberry";
+const stepButton =
+  "h-12 w-[52px] cursor-pointer font-bold text-2xl text-raspberry transition-colors enabled:hover:bg-mist enabled:active:bg-sky disabled:cursor-default disabled:opacity-40";
 
 const Field = ({ label, ...props }: { label: string } & InputHTMLAttributes<HTMLInputElement>) => (
   <label className={fieldLabel}>
@@ -42,13 +44,15 @@ export const Booking = () => {
   const [stay, setStay] = useState(() => initialStay(search));
   const [contact, setContact] = useState({ name: "", phone: "", email: "", message: "" });
   const [status, setStatus] = useState<Status>({ kind: "idle" });
-  const [periods, setPeriods] = useTakenPeriods();
+  const [periods, setPeriods] = useTakenPeriods("/availability");
+  const { pricing, info } = useSite();
 
   const { place, from, to, guests } = stay;
   const taken = periods ?? [];
   // Dates from the URL are only checked once the calendar is loaded
   const conflict = from !== null && to !== null && isStayTaken(taken, place.id, from, to);
   const ready = from !== null && to !== null && !conflict;
+  const quote = ready ? quoteStay(pricing, offerFor(place.id, guests), from, to) : null;
   const summary =
     from === null ? "Choisissez vos dates" : to === null ? `Arrivée le ${sayDay(from)}, choisissez le départ` : sayStay(from, to);
 
@@ -96,7 +100,7 @@ export const Booking = () => {
           <button
             type="button"
             onClick={() => setStatus({ kind: "idle" })}
-            className="min-h-[52px] cursor-pointer rounded-[2px] border-sky-edge border-b-4 bg-white px-[26px] font-bold text-[17px] text-burgundy"
+            className="min-h-[52px] cursor-pointer rounded-[2px] border-sky-edge border-b-4 bg-white px-[26px] font-bold text-[17px] text-burgundy transition-colors hover:border-raspberry"
           >
             Modifier ma demande
           </button>
@@ -114,7 +118,7 @@ export const Booking = () => {
                     aria-pressed={option.id === place.id}
                     onClick={() => setStay({ place: option, guests: Math.min(guests, option.max), from: null, to: null })}
                     className={cn(
-                      "min-h-[76px] cursor-pointer rounded-[2px] border-b-4 px-[18px] py-3 text-left text-base leading-[1.35]",
+                      "lift min-h-[76px] cursor-pointer rounded-[2px] border-b-4 px-[18px] py-3 text-left text-base leading-[1.35]",
                       option.id === place.id ? "border-burgundy-edge bg-burgundy text-white" : "border-sky-edge bg-white",
                     )}
                   >
@@ -203,7 +207,7 @@ export const Booking = () => {
             </div>
           </div>
 
-          <aside className="flex flex-col gap-[18px] border-burgundy-edge border-b-4 bg-burgundy px-7 py-[30px] text-white text-xl leading-[1.4]">
+          <aside className="flex desk:sticky desk:top-[110px] flex-col gap-[18px] border-burgundy-edge border-b-4 bg-burgundy px-7 py-[30px] text-white text-xl leading-[1.4]">
             <h2 className="font-bold text-[26px] leading-tight">Votre séjour</h2>
             <p>
               <strong>{place.name}</strong>
@@ -213,7 +217,21 @@ export const Booking = () => {
             <p className="first-letter:uppercase">{summary}</p>
             {ready && <p className="-mt-[18px] font-bold">{plural(nightsBetween(from, to), "nuit")}</p>}
             <p>{plural(guests, "voyageur")}</p>
-            <p className="border-sky border-t-2 pt-[18px]">Tarif à confirmer ensemble</p>
+            {quote ? (
+              <div className="border-sky border-t-2 pt-[18px]">
+                {quote.lines.map(({ label, amount }) => (
+                  <p key={label} className="flex justify-between gap-4 text-lg">
+                    <span>{label}</span> <span>{sayEuros(amount)}</span>
+                  </p>
+                ))}
+                <p className="flex justify-between gap-4 font-bold text-2xl">
+                  <span>Total estimé</span> <span>{sayEuros(quote.total)}</span>
+                </p>
+                <p className="mt-1 text-base">Hors suppléments, à confirmer ensemble.</p>
+              </div>
+            ) : (
+              <p className="border-sky border-t-2 pt-[18px]">Tarif à confirmer ensemble</p>
+            )}
             {status.kind === "error" && (
               <p role="alert" className="bg-white px-4 py-3 font-bold text-base text-raspberry">
                 {status.message}
@@ -222,14 +240,14 @@ export const Booking = () => {
             <button
               type="submit"
               disabled={!ready || status.kind === "sending"}
-              className="min-h-14 cursor-pointer rounded-[2px] border-raspberry-edge border-b-4 bg-raspberry px-5 font-bold text-lg enabled:hover:mt-0.5 enabled:hover:border-b-2 disabled:cursor-default disabled:border-[#b4c2cb] disabled:bg-[#d5dee4] disabled:text-[#4f5b66]"
+              className="min-h-14 cursor-pointer rounded-[2px] border-raspberry-edge border-b-4 bg-raspberry px-5 font-bold text-lg transition-[background-color,translate] enabled:hover:translate-y-0.5 enabled:hover:border-b-2 enabled:hover:bg-[#d91d4a] disabled:cursor-default disabled:border-[#b4c2cb] disabled:bg-[#d5dee4] disabled:text-[#4f5b66]"
             >
               {status.kind === "sending" ? "Envoi…" : ready ? "Envoyer ma demande" : "Choisissez vos dates"}
             </button>
             <p className="text-[17px] leading-[1.45]">
               Plus simple de vive voix ?{" "}
-              <a href={phone.href} className="whitespace-nowrap font-bold underline">
-                {phone.label}
+              <a href={phoneHref(info.phone)} className="whitespace-nowrap font-bold underline">
+                {info.phone}
               </a>
             </p>
           </aside>

@@ -6,50 +6,44 @@ import pool from "@/assets/piscine.jpg";
 import woods from "@/assets/sous-bois.jpg";
 import { AlsoHere } from "@/components/site/also-here";
 import { BookingStrip, CompareTable, container, heading, PageHero, Planks, Section } from "@/components/site/blocks";
-import { euros, fromPrice, prices } from "@/content/stay";
+import { Gallery, Photo } from "@/components/site/gallery";
 import { usePageMeta } from "@/lib/page-meta";
+import { fromPrice, sayLowest } from "@/lib/prices";
+import { useSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
+const photos = {
+  chalet: { src: chalet, alt: "Grand chalet en A, sa terrasse en bois et sa table rouge" },
+  inside: { src: inside, alt: "Intérieur du chalet : table ronde, coin cuisine, chambre au fond et paillasson Bienvenue" },
+  kitchen: { src: kitchen, alt: "Coin cuisine du chalet en bois de récupération, télévision, cafetière et réfrigérateur" },
+  woods: { src: woods, alt: "Sous-bois au bord des chalets" },
+  pool: { src: pool, alt: "La piscine et sa terrasse en bois" },
+};
+
 const bookingUrl = `${paths.booking}?hebergement=grand`;
-const { grand, petit } = prices.chalets;
 
 export const Chalets = () => {
+  const { pricing } = useSite();
   usePageMeta(
     "Les chalets en A",
     "Trois chalets tout en bois face à la forêt, à La Motte-Fanjas : deux grands pour 5 personnes, un petit pour 2.",
   );
   return (
-    <>
+    <Gallery photos={photos}>
       <PageHero
         title="Les chalets en A"
         text="Trois chalets tout en bois dans un village très calme, face à la forêt. Deux grands pour 5 personnes, un petit pour 2."
-        price={fromPrice(grand.night, petit.night)}
+        price={fromPrice(pricing, "grand", "petit")}
         bookingUrl={bookingUrl}
-        photo={
-          <img
-            src={chalet}
-            alt="Grand chalet en A, sa terrasse en bois et sa table rouge"
-            className="h-[520px] w-full object-cover object-[50%_30%]"
-          />
-        }
+        photo={<Photo photo={photos.chalet} className="h-[520px]" position="object-[50%_30%]" eager />}
       />
 
       <Section>
         <h2 className={heading}>À l’intérieur</h2>
         <div className="grid gap-7 desk:grid-cols-[5fr_6fr]">
-          <img
-            src={inside}
-            alt="Intérieur du chalet : table ronde, coin cuisine, chambre au fond et paillasson Bienvenue"
-            loading="lazy"
-            className="h-full max-h-[760px] min-h-[380px] w-full object-cover object-[50%_45%]"
-          />
+          <Photo photo={photos.inside} className="h-full max-h-[760px] min-h-[380px]" position="object-[50%_45%]" />
           <div className="flex flex-col gap-7">
-            <img
-              src={kitchen}
-              alt="Coin cuisine du chalet en bois de récupération, télévision, cafetière et réfrigérateur"
-              loading="lazy"
-              className="h-[360px] w-full object-cover"
-            />
+            <Photo photo={photos.kitchen} className="h-[360px]" />
             <Planks
               items={[
                 ["Une mezzanine et une chambre en bas", 92],
@@ -79,18 +73,8 @@ export const Chalets = () => {
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <img
-              src={woods}
-              alt="Sous-bois au bord des chalets"
-              loading="lazy"
-              className="h-[440px] w-full object-cover object-[70%_50%]"
-            />
-            <img
-              src={pool}
-              alt="La piscine et sa terrasse en bois"
-              loading="lazy"
-              className="h-[440px] w-full object-cover object-[45%_50%]"
-            />
+            <Photo photo={photos.woods} className="h-[440px]" position="object-[70%_50%]" />
+            <Photo photo={photos.pool} className="h-[440px]" position="object-[45%_50%]" />
           </div>
         </div>
       </section>
@@ -105,14 +89,14 @@ export const Chalets = () => {
             ["Combien", "2 chalets", "1 chalet"],
             ["Salle de bain", "Privée", "Privée"],
             ["Ouverture", "Toute l’année", "Toute l’année"],
-            ["La nuit", euros(grand.night), euros(petit.night)],
-            ["La semaine", euros(grand.week), euros(petit.week)],
+            ["La nuit", sayLowest(pricing, ["grand"], "night"), sayLowest(pricing, ["petit"], "night")],
+            ["La semaine", sayLowest(pricing, ["grand"], "week"), sayLowest(pricing, ["petit"], "week")],
           ]}
         />
       </Section>
 
       <BookingStrip title="Quel chalet, quelles dates ?" text="On vous répond par téléphone ou par e-mail." bookingUrl={bookingUrl} />
       <AlsoHere except={paths.chalets} />
-    </>
+    </Gallery>
   );
 };

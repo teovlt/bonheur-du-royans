@@ -1,3 +1,4 @@
+import { formulas, sayEuros, seasonPrices } from "@shared/pricing";
 import { paths } from "@shared/routes";
 import bedroom from "@/assets/maison-chambre.jpg";
 import bathroom from "@/assets/maison-salle-de-bain.jpg";
@@ -5,26 +6,31 @@ import livingRoom from "@/assets/maison-sejour.jpg";
 import aerial from "@/assets/maison-vue-du-ciel.jpg";
 import { AlsoHere } from "@/components/site/also-here";
 import { BookingStrip, CompareTable, container, DatesButton, heading, Planks, Section } from "@/components/site/blocks";
-import { euros, fromPrice, prices } from "@/content/stay";
+import { Gallery, Photo } from "@/components/site/gallery";
 import { usePageMeta } from "@/lib/page-meta";
+import { fromPrice } from "@/lib/prices";
+import { useSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
+const photos = {
+  aerial: { src: aerial, alt: "La maison vue du ciel, entourée de noyers, le Vercors au fond" },
+  livingRoom: { src: livingRoom, alt: "Séjour et cuisine ouverte : îlot rouge, mur bleu, canapé et table à manger" },
+  bedroom: { src: bedroom, alt: "Chambre de la maison, coussins orange et fleurs rouges au mur" },
+  bathroom: { src: bathroom, alt: "Salle de bain avec deux vasques et baignoire" },
+};
+
 const bookingUrl = `${paths.booking}?hebergement=maison`;
-const { low, high } = prices.house;
 
 export const House = () => {
+  const { pricing } = useSite();
   usePageMeta(
     "La maison",
     "Une maison entière pour 10 personnes à Sainte-Eulalie-en-Royans, avec piscine, billard et terrain de pétanque, entre les montagnes du Vercors.",
   );
   return (
-    <>
+    <Gallery photos={photos}>
       <section className="bg-sky">
-        <img
-          src={aerial}
-          alt="La maison vue du ciel, entourée de noyers, le Vercors au fond"
-          className="h-[740px] max-h-[62vw] min-h-[260px] w-full object-cover object-top"
-        />
+        <Photo photo={photos.aerial} className="h-[740px] max-h-[62vw] min-h-[260px]" position="object-top" eager />
         <div className={cn(container, "grid items-end gap-8 pt-14 pb-16 desk:grid-cols-[7fr_5fr] desk:gap-14")}>
           <div className="flex flex-col gap-5">
             <h1 className="font-display text-[52px] text-burgundy uppercase leading-[1.12] desk:text-7xl">La maison</h1>
@@ -34,7 +40,7 @@ export const House = () => {
             </p>
           </div>
           <div className="flex flex-col items-start gap-[18px]">
-            <p className="font-bold text-xl">{fromPrice(low.night, high.night)}</p>
+            <p className="font-bold text-xl">{fromPrice(pricing, "maison")}</p>
             <DatesButton to={bookingUrl} />
           </div>
         </div>
@@ -43,25 +49,10 @@ export const House = () => {
       <Section>
         <h2 className={heading}>Tout est là</h2>
         <div className="grid gap-7 desk:grid-cols-[8fr_5fr]">
-          <img
-            src={livingRoom}
-            alt="Séjour et cuisine ouverte : îlot rouge, mur bleu, canapé et table à manger"
-            loading="lazy"
-            className="h-[560px] max-h-[70vw] w-full object-cover"
-          />
+          <Photo photo={photos.livingRoom} className="h-[560px] max-h-[70vw]" />
           <div className="flex flex-col gap-7">
-            <img
-              src={bedroom}
-              alt="Chambre de la maison, coussins orange et fleurs rouges au mur"
-              loading="lazy"
-              className="h-[266px] w-full object-cover"
-            />
-            <img
-              src={bathroom}
-              alt="Salle de bain avec deux vasques et baignoire"
-              loading="lazy"
-              className="h-[266px] w-full object-cover"
-            />
+            <Photo photo={photos.bedroom} className="h-[266px]" />
+            <Photo photo={photos.bathroom} className="h-[266px]" />
           </div>
         </div>
       </Section>
@@ -98,12 +89,14 @@ export const House = () => {
         <h2 className={heading}>Les tarifs</h2>
         <CompareTable
           label="Tarifs de la maison"
-          columns={["Basse saison", "Haute saison"]}
-          rows={[
-            ["La nuit", euros(low.night), euros(high.night)],
-            ["Le week-end", euros(low.weekend), euros(high.weekend)],
-            ["La semaine", euros(low.week), euros(high.week)],
-          ]}
+          columns={pricing.seasons.map(({ name }) => name)}
+          rows={formulas.map(({ id, name }) => [
+            name,
+            ...pricing.seasons.map((season) => {
+              const price = seasonPrices(pricing, "maison", season.id)[id];
+              return price === null ? "Sur demande" : sayEuros(price);
+            }),
+          ])}
         />
       </Section>
 
@@ -113,6 +106,6 @@ export const House = () => {
         bookingUrl={bookingUrl}
       />
       <AlsoHere except={paths.house} />
-    </>
+    </Gallery>
   );
 };

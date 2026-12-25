@@ -10,6 +10,8 @@ import { connectDatabase } from "./config/db.ts";
 import type { Env } from "./config/env.ts";
 import { createMailer } from "./email/mailer.ts";
 import { createLegalStore } from "./legal/store.ts";
+import { createRequestStore } from "./requests/store.ts";
+import { createSiteStore } from "./site/store.ts";
 
 /**
  * Connects to MongoDB, creates every service from the environment, then listens. index.ts calls it with the real
@@ -25,7 +27,7 @@ export const startServer = async (env: Env) => {
     env.ADMIN_EMAIL,
   );
   if (!mailer.delivers) console.warn("RESEND_API_KEY is unset: emails are printed here instead of being sent.");
-  if (!env.CONTACT_EMAIL) console.warn("CONTACT_EMAIL is unset: booking requests are not sent anywhere.");
+  if (!env.CONTACT_EMAIL) console.warn("CONTACT_EMAIL is unset: booking requests are only in the back office.");
 
   const backups = createBackupService({
     db,
@@ -40,10 +42,15 @@ export const startServer = async (env: Env) => {
   if (backupJob) console.log(`Backups scheduled (${env.BACKUP_CRON}, ${env.BACKUP_TIMEZONE}), next: ${backupJob.nextRun()?.toISOString()}`);
   else if (!backups.enabled) console.warn("BACKUP_ENCRYPTION_KEY is unset: backups are disabled.");
 
+  const requests = createRequestStore(db);
+  await requests.prepare();
+
   const app = createApp({
     auth,
     mailer,
     availability: createAvailabilityStore(db),
+    requests,
+    site: createSiteStore(db),
     contact: { to: env.CONTACT_EMAIL, siteName: env.SITE_NAME },
     backups,
     backupSchedule: backupJob ? env.BACKUP_CRON : null,

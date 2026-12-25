@@ -10,6 +10,7 @@ const pages = [
   { to: paths.chalets, label: "Les chalets", width: 88 },
   { to: paths.house, label: "La maison", width: 76 },
   { to: paths.rooms, label: "Les chambres", width: 93 },
+  { to: paths.prices, label: "Tarifs", width: 72 },
 ];
 const anchors = [
   { to: `${paths.home}#royans`, label: "Le Royans", width: 81 },
@@ -17,16 +18,16 @@ const anchors = [
   { to: "#contact", label: "Contact", width: 70 },
 ];
 
-const desktopLink = "decoration-[3px] underline-offset-[6px] hover:underline aria-[current=page]:underline";
-const plank = "border-b-4 px-5 py-3 text-white";
+const desktopLink = "menu-link";
+const plank = "plank border-b-4 px-5 py-3 text-white";
 
 export const Navbar = () => {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
 
   return (
-    <header className="bg-sky">
-      <div className={cn(container, "flex items-center justify-between gap-6 py-[22px]")}>
+    <header className="menu-bar sticky top-0 z-40 bg-sky">
+      <div className={cn(container, "flex items-center justify-between gap-6 py-3.5")}>
         <Link to={paths.home} onClick={close}>
           <img
             src={logo}
@@ -53,7 +54,7 @@ export const Navbar = () => {
           ))}
           <Link
             to={paths.booking}
-            className="flex min-h-[46px] items-center rounded-[2px] border-raspberry-edge border-b-4 bg-raspberry px-[22px] text-white hover:mt-0.5 hover:border-b-2"
+            className="flex min-h-[46px] items-center rounded-[2px] border-raspberry-edge border-b-4 bg-raspberry px-[22px] text-white transition-[background-color,translate] hover:translate-y-0.5 hover:border-b-2 hover:bg-[#d91d4a] active:translate-y-1 active:border-b-0"
           >
             Réserver
           </Link>

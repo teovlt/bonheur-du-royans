@@ -11,21 +11,26 @@ import { isDatabaseReady } from "./config/db.ts";
 import type { Env } from "./config/env.ts";
 import type { Mailer } from "./email/mailer.ts";
 import type { LegalStore } from "./legal/store.ts";
+import type { RequestStore } from "./requests/store.ts";
 import { adminRouter } from "./routes/admin.ts";
 import { availabilityRouter } from "./routes/availability.ts";
 import { bookingRouter } from "./routes/booking.ts";
 import { legalRouter } from "./routes/legal.ts";
 import { seoRouter } from "./routes/seo.ts";
+import { siteRouter } from "./routes/site.ts";
+import type { SiteStore } from "./site/store.ts";
 
 /**
  * Each service is optional so tests can build only what they exercise; index.ts always passes all of them.
- * Without auth, /api/auth and /api/admin are not mounted; without availability, /api/availability is not, nor
- * /api/booking, which also needs a mailer; without legal, /api/legal is not; without siteUrl, /robots.txt and /sitemap.xml are not.
+ * Without auth, /api/auth and /api/admin are not mounted; without a site store, /api/site is not; /api/availability
+ * needs availability and requests, /api/booking a mailer and all three; without legal, /api/legal is not; without siteUrl, /robots.txt and /sitemap.xml are not.
  */
 interface AppOptions {
   auth?: Auth;
   mailer?: Mailer;
   availability?: AvailabilityStore;
+  requests?: RequestStore;
+  site?: SiteStore;
   /** Where booking requests go, and the site name in their subject. */
   contact?: { to?: string; siteName: string };
   backups?: BackupService;
@@ -45,6 +50,8 @@ export const createApp = ({
   auth,
   mailer,
   availability,
+  requests,
+  site,
   contact = { siteName: "Le Bonheur du Royans" },
   backups,
   backupSchedule = null,
@@ -79,10 +86,12 @@ export const createApp = ({
 
   app.use(express.json({ limit: "100kb" }));
   // One router per feature
-  if (availability) app.use("/api/availability", availabilityRouter(availability));
-  if (mailer && availability) app.use("/api/booking", bookingRouter({ mailer, availability, to: contact.to, siteName: contact.siteName }));
+  if (site) app.use("/api/site", siteRouter(site));
+  if (availability && requests) app.use("/api/availability", availabilityRouter(availability, requests));
+  if (mailer && availability && requests && site)
+    app.use("/api/booking", bookingRouter({ mailer, availability, requests, site, to: contact.to, siteName: contact.siteName }));
   if (legal) app.use("/api/legal", legalRouter(legal));
-  if (auth) app.use("/api/admin", adminRouter({ auth, availability, backups, backupSchedule, legal }));
+  if (auth) app.use("/api/admin", adminRouter({ auth, availability, requests, site, backups, backupSchedule, legal }));
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Not found" });
   });

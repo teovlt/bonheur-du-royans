@@ -12,7 +12,7 @@ import { useTakenPeriods } from "@/pages/Booking/use-taken-periods";
 /** The nights crossed out in the booking calendar, kept by the owners. */
 export const AdminAvailability = () => {
   const { t } = useTranslation();
-  const [periods, setPeriods] = useTakenPeriods();
+  const [periods, setPeriods] = useTakenPeriods("/admin/availability");
   const [saving, setSaving] = useState(false);
 
   if (periods === null) return <p role="alert">{t("admin.availability.loadFailed")}</p>;

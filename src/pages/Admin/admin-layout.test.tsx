@@ -1,11 +1,13 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { authClient } from "@/lib/auth-client";
+import { json, mockApi } from "@/test/api";
 import { setSession } from "@/test/auth-client";
 import { DevOnly } from "./dev-only";
 import { AdminLayout } from "./layout";
+import { REQUESTS_CHANGED } from "./requests-changed";
 
 vi.mock("@/lib/auth-client", () => import("@/test/auth-client"));
 
@@ -62,6 +64,37 @@ describe("Back office", () => {
     expect(screen.getByRole("link", { name: "Disponibilités" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Sauvegardes" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Infos légales" })).toBeNull();
+  });
+
+  it("counts the new requests, again when one changes", async () => {
+    setSession("admin");
+    let statuses = ["new", "new", "confirmed"];
+    mockApi({
+      "GET /api/admin/requests": () =>
+        json(
+          200,
+          statuses.map((status) => ({ status })),
+        ),
+    });
+    renderAdmin("/admin");
+    expect(await screen.findByRole("link", { name: "Demandes 2 nouvelles" })).toBeInTheDocument();
+    statuses = ["confirmed"];
+    act(() => void window.dispatchEvent(new Event(REQUESTS_CHANGED)));
+    expect(await screen.findByRole("link", { name: "Demandes" })).toBeInTheDocument();
+  });
+
+  it("opens the menu on a phone, and closes it on the page chosen", async () => {
+    setSession("admin");
+    renderAdmin("/admin");
+    const user = userEvent.setup();
+    const menu = screen.getByRole("button", { name: "Menu" });
+    await user.click(menu);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("link", { name: "Demandes" }));
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    await user.click(menu);
+    await user.click(screen.getByRole("link", { name: /Le Bonheur du Royans/ }));
+    expect(menu).toHaveAttribute("aria-expanded", "false");
   });
 
   it("signs out", async () => {

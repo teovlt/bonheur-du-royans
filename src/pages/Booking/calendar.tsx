@@ -22,7 +22,7 @@ const monthDays = (month: number) => {
 
 const weekdays = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 const navButton =
-  "min-h-[46px] cursor-pointer rounded-[2px] border-sky-edge border-b-4 bg-mist px-4 font-bold text-base text-burgundy disabled:cursor-default disabled:opacity-50";
+  "min-h-[46px] cursor-pointer rounded-[2px] border-sky-edge border-b-4 bg-mist px-4 font-bold text-base text-burgundy transition-colors enabled:hover:border-raspberry disabled:cursor-default disabled:opacity-50";
 
 interface CalendarProps {
   place: PlaceId;
@@ -37,9 +37,13 @@ export const Calendar = ({ place, taken, from, to, onChange }: CalendarProps) =>
   const now = today();
   const firstMonth = monthOf(now);
   const [month, setMonth] = useState(from ? monthOf(from) : firstMonth);
+  const [pointed, setPointed] = useState<string | null>(null);
 
   /** The departure day may be the arrival day of the next guests, as long as every night before it is free. */
   const canLeaveOn = (day: string) => from !== null && to === null && day > from && !isStayTaken(taken, place, from, day);
+
+  /** While choosing the departure, the stay is drawn up to the day under the pointer. */
+  const stayEnd = to ?? (pointed && canLeaveOn(pointed) ? pointed : null);
 
   const renderMonth = (shown: number, className?: string) => {
     const { title, firstColumn, days } = monthDays(shown);
@@ -57,6 +61,7 @@ export const Calendar = ({ place, taken, from, to, onChange }: CalendarProps) =>
             const full = isNightTaken(taken, place, day) && !leavable && day !== to;
             const isEnd = day === from || day === to;
             const isInside = from !== null && to !== null && day > from && day < to;
+            const isDrawn = from !== null && stayEnd !== null && day > from && day < stayEnd;
             return (
               <button
                 key={day}
@@ -64,13 +69,15 @@ export const Calendar = ({ place, taken, from, to, onChange }: CalendarProps) =>
                 disabled={full || day < now}
                 aria-label={sayDay(day) + (full ? ", complet" : "")}
                 aria-pressed={isEnd || isInside}
+                onPointerEnter={() => setPointed(day)}
+                onPointerLeave={() => setPointed(null)}
                 onClick={() => (leavable ? onChange(from as string, day) : onChange(day, null))}
                 style={i === 0 ? { gridColumnStart: firstColumn } : undefined}
                 className={cn(
-                  "h-[46px] min-w-0 cursor-pointer enabled:hover:bg-mist disabled:cursor-default disabled:text-[#5d6b76]",
+                  "h-[46px] min-w-0 cursor-pointer transition-colors enabled:hover:bg-sky disabled:cursor-default disabled:text-[#5d6b76]",
                   full && "line-through",
                   day < now && "opacity-50",
-                  isInside && "bg-sky font-bold text-burgundy enabled:hover:bg-sky",
+                  isDrawn && "bg-sky font-bold text-burgundy enabled:hover:bg-sky",
                   isEnd && "bg-raspberry font-bold text-white enabled:hover:bg-raspberry",
                 )}
               >

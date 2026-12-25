@@ -20,7 +20,7 @@ export const AlsoHere = ({ except }: { except: string }) => (
       {stays
         .filter(({ to }) => to !== except)
         .map(({ to, icon, name, text }) => (
-          <Link key={to} to={to} className={cn(whiteCard, "flex items-center gap-[22px] px-7 py-6")}>
+          <Link key={to} to={to} className={cn(whiteCard, "lift reveal flex items-center gap-[22px] px-7 py-6")}>
             <img src={icon} alt="" width={72} height={72} className="size-[72px] shrink-0" />
             <span>
               <strong className="block text-2xl text-burgundy leading-[1.3]">{name}</strong>

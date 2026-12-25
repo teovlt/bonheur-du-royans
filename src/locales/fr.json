@@ -30,7 +30,7 @@
     "users": {
       "title": "Administrateurs",
       "listTitle": "Comptes",
-      "listDescription": "Un administrateur gère les comptes administrateurs et les disponibilités ; un développeur a aussi accès aux informations légales et aux sauvegardes.",
+      "listDescription": "Un administrateur gère les demandes, les disponibilités, les tarifs, les infos pratiques et les comptes administrateurs ; un développeur a aussi accès aux informations légales et aux sauvegardes.",
       "you": "vous",
       "since": "depuis le {{date}}",
       "remove": "Supprimer",
@@ -54,10 +54,19 @@
       "passwordChanged": "Mot de passe changé."
     },
     "nav": {
+      "menu": "Menu",
+      "daily": "Au quotidien",
+      "site": "Le site",
+      "access": "Accès et sécurité",
+      "newRequests_one": "{{count}} nouvelle",
+      "newRequests_other": "{{count}} nouvelles",
+      "requests": "Demandes",
+      "availability": "Disponibilités",
+      "pricing": "Tarifs",
+      "info": "Infos pratiques",
       "users": "Comptes",
-      "backups": "Sauvegardes",
       "legal": "Infos légales",
-      "availability": "Disponibilités"
+      "backups": "Sauvegardes"
     },
     "backups": {
       "title": "Sauvegardes",
@@ -105,9 +114,9 @@
     },
     "availability": {
       "title": "Disponibilités",
-      "description": "Les nuits ajoutées ici sont barrées dans le calendrier de réservation.",
+      "description": "Les nuits bloquées ici sont barrées dans le calendrier de réservation. Les séjours confirmés dans Demandes s’y ajoutent tout seuls : inutile de les bloquer ici.",
       "addTitle": "Bloquer des dates",
-      "addDescription": "Pour les grands chalets et les chambres, bloquez les dates quand il n’en reste plus aucun de libre. Si la maison d’hôtes est louée en entier, bloquez aussi les chambres.",
+      "addDescription": "Pour des travaux, des vacances ou un séjour réservé par téléphone ou sur un autre site. Bloquer « Grand chalet » ou « Une chambre d’hôte » ferme les deux chalets ou toutes les chambres : ne le faites que s’il n’en reste plus.",
       "place": "Hébergement",
       "from": "Arrivée",
       "to": "Départ",
@@ -186,7 +195,7 @@
       "controllerTitle": "Responsable du traitement",
       "controllerText": "Les données personnelles collectées sur ce site sont traitées par",
       "bookingTitle": "Demande de réservation",
-      "bookingText": "Le formulaire collecte votre nom, votre téléphone, votre email, les dates et le nombre de voyageurs du séjour souhaité et votre message, dans le seul but de répondre à votre demande et de préparer votre séjour (base légale : les mesures précontractuelles prises à votre demande). La demande est transmise par email et n'est pas enregistrée sur le site. Elle est conservée dans notre messagerie le temps de l'échange, au plus 3 ans après le dernier contact.",
+      "bookingText": "Le formulaire collecte votre nom, votre téléphone, votre email, les dates et le nombre de voyageurs du séjour souhaité et votre message, dans le seul but de répondre à votre demande et de préparer votre séjour (base légale : les mesures précontractuelles prises à votre demande). La demande est enregistrée sur le site, où seuls les propriétaires et le développeur du site y ont accès, et leur est transmise par email. Elle est supprimée du site au plus tard 3 ans après son envoi, et conservée au plus 3 ans après le dernier contact dans notre messagerie. Vous recevez un email qui confirme sa réception.",
       "processorsTitle": "Hébergement et sous-traitants",
       "processorsText": "Le site est hébergé par {{host}}. Les emails sont envoyés par Resend (Resend, Inc., États-Unis) ; ce transfert hors de l'Union européenne est encadré par les clauses contractuelles types de la Commission européenne. Aucune donnée n'est vendue ni cédée.",
       "cookiesTitle": "Cookies",

@@ -2,8 +2,10 @@ import type { TakenPeriod } from "@shared/booking";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SiteProvider } from "@/lib/site";
 import { json, mockApi } from "@/test/api";
 import { renderPage } from "@/test/render";
+import { filledSite } from "@/test/site";
 import { Booking } from ".";
 import { initialStay } from "./initial-stay";
 
@@ -63,6 +65,16 @@ describe("Calendar", () => {
     await user.click(day("22 juillet"));
     await user.click(day("1er août"));
     expect(screen.getByText("Arrivée le 1er août, choisissez le départ")).toBeInTheDocument();
+  });
+
+  it("draws the stay up to the day under the pointer, as far as it can go", async () => {
+    const user = open();
+    await waitFor(() => expect(day("10 juillet, complet")).toBeDisabled());
+    await user.click(day("6 juillet"));
+    await user.hover(day("9 juillet"));
+    expect(day("8 juillet")).toHaveClass("bg-sky");
+    await user.hover(day("20 juillet"));
+    expect(day("8 juillet")).not.toHaveClass("bg-sky");
   });
 
   it("goes from month to month, never into the past", async () => {
@@ -163,6 +175,21 @@ describe("Booking page", () => {
     const user = open(stay, { "POST /api/booking": new Response("<html>", { headers: { "Content-Type": "application/json" } }) });
     await fillAndSend(user);
     expect(await screen.findByRole("alert")).toHaveTextContent("n’a pas pu partir");
+  });
+});
+
+describe("Price of the stay", () => {
+  it("is worked out from the back office's prices", async () => {
+    mockApi({ "GET /api/availability": json(200, []), "GET /api/site": json(200, filledSite()) });
+    renderPage(
+      <SiteProvider>
+        <Booking />
+      </SiteProvider>,
+      { path: "/reserver", url: `/reserver${stay}` },
+    );
+    expect(await screen.findByText("Total estimé")).toBeInTheDocument();
+    expect(screen.getAllByText("360 €")).toHaveLength(2);
+    expect(screen.queryByText("Tarif à confirmer ensemble")).toBeNull();
   });
 });
 

@@ -4,19 +4,23 @@ The website of Le Bonheur du Royans: three A-frame chalets, a house with a pool 
 foot of the Vercors. Built from [JSXpress](https://github.com/teovlt/JSXpress): a React front-end and an Express +
 MongoDB API that ship as **one Docker stack**.
 
-- public pages in French: home, `/chalets`, `/maison`, `/chambres`, `/reserver`, legal pages, a real 404;
-- a booking request form with a calendar: the request is emailed to the owners, who confirm it themselves;
-- a back office at `/admin`: accounts and calendar for the owners, legal information and backups for the dev.
+- public pages in French: home, `/chalets`, `/maison`, `/chambres`, `/tarifs`, `/reserver`, legal pages, a real 404;
+- a booking request form with a calendar and the price of the stay: the owners get it by email and confirm it themselves;
+- a back office at `/admin`: requests, calendar, prices, practical details and accounts for the owners, legal information and backups for the dev.
 
 ## To complete before going live
 
-- **Prices, arrival and departure times, pets**: [`src/content/stay.ts`](src/content/stay.ts). Until then the site
-  says "Tarif sur demande" and leaves the two questions out.
+In the back office, by the owners:
+
+- **Tarifs**: the dates of the seasons, the prices, the extras. Until then the site says "Tarif sur demande".
+- **Infos pratiques**: arrival and departure times, pets. An empty answer is left out of the site.
+
+By the developer:
+
+- **Infos légales** (publisher, SIRET, host), in the back office.
+- **Emails**: `RESEND_API_KEY`, `MAIL_FROM` and `CONTACT_EMAIL`. Without them the owners are not told about a request:
+  they only see it in **Demandes**.
 - **Family photo**: the "Photo de la famille" block in [`src/pages/Home/index.tsx`](src/pages/Home/index.tsx).
-- **Legal information** (publisher, SIRET, host): **Infos légales** in the back office, once deployed.
-- **Emails**: `RESEND_API_KEY`, `MAIL_FROM` and `CONTACT_EMAIL`. **Without
-  `CONTACT_EMAIL` a booking request reaches nobody**, although the visitor is thanked; without `RESEND_API_KEY` it is
-  only printed in the logs.
 
 ## Stack
 
@@ -95,7 +99,10 @@ the back office at `/admin`, and each one has a role ([`shared/roles.ts`](shared
 | **Comptes**: list accounts, change their own password | yes | yes |
 | Create and remove `admin` accounts | yes | yes |
 | Create and remove `dev` accounts | no | yes |
+| **Demandes** (`/admin`): answer, confirm, refuse the booking requests | yes | yes |
 | **Disponibilités** (`/admin/availability`): block and free dates | yes | yes |
+| **Tarifs** (`/admin/tarifs`): seasons, prices, extras, simulator | yes | yes |
+| **Infos pratiques** (`/admin/infos`): phone, email, hours, pets | yes | yes |
 | **Infos légales** (`/admin/legal`) | no | yes |
 | **Sauvegardes** (`/admin/backups`) | no | yes |
 
@@ -180,14 +187,23 @@ A path with `:param` matches one segment, a trailing `/*` a whole section.
 
 ## Booking requests and emails
 
-`/reserver` sends a **request**, not a booking: nothing is paid or blocked by itself. The server checks the dates, the
-number of guests and the calendar, then emails the request to `CONTACT_EMAIL` through [Resend](https://resend.com),
-with the visitor's address as *Reply-To*. It has a hidden honeypot field against bots and accepts 5 requests per hour
-per visitor IP. The same mailer sends the password reset links and the backup copies.
+`/reserver` sends a **request**, not a booking: nothing is paid. The server checks the dates, the number of guests and
+the calendar, works out the price, keeps the request in the `requests` collection, emails it to `CONTACT_EMAIL`
+through [Resend](https://resend.com) with the visitor's address as *Reply-To*, and tells the visitor it arrived. It has
+a hidden honeypot field against bots and accepts 5 requests per hour per visitor IP. MongoDB deletes a request 3 years
+after it was sent, as the privacy policy says. The same mailer sends the password reset links and the backup copies.
 
-Once a stay is confirmed, the owners block its dates in **Disponibilités**: the calendar then crosses them out. The
-departure day stays free for the next arrival. There is one calendar per kind of accommodation
-([`shared/booking.ts`](shared/booking.ts)): for the two large chalets and the rooms, block the dates when none is left.
+In **Demandes** the owners answer, note the price agreed, then **confirm**: the dates are taken in the calendar. The
+visitor is not told by the site. **Disponibilités** is for the other dates to block (works, a stay booked by phone).
+A large chalet is full once both are taken; a stay in the whole guesthouse takes its rooms, and the other way round
+(`fullPeriods` in [`shared/booking.ts`](shared/booking.ts)).
+
+## Prices
+
+**Tarifs** holds the seasons (day and month, the same every year, no overlap) and, for each accommodation, a price per
+night, week-end and week in each season. `quoteStay` in [`shared/pricing.ts`](shared/pricing.ts) works out a stay for the
+booking page, the simulator and the server: whole weeks from the arrival, then a week-end (two nights from a Friday) or
+nights, else a share of the week. Extras are listed on `/tarifs` but not added to the total.
 
 **Without `RESEND_API_KEY`, nothing is sent**: every email is printed in the app's logs (`docker compose logs app`,
 or the terminal of `pnpm dev`), which is enough in development.
@@ -324,7 +340,6 @@ src/                    front-end
  ├─ components/ui/      shadcn components (pnpm dlx shadcn add <name>)
  ├─ components/customs/ navbar and footer
  ├─ components/site/    the blocks the pages are made of
- ├─ content/stay.ts     prices and practical details
  ├─ assets/             logo, pictograms, photos
  ├─ locales/            fr.json: back office, sign-in and legal texts (the pages hold their own)
  ├─ lib/                auth client, api() fetch helper, usePageMeta, i18n
@@ -338,7 +353,9 @@ shared/                 read by the front-end and the API
  ├─ routes.ts           the site's URLs, private pages, sitemap pages
  ├─ roles.ts            admin and dev, and what each can do
  ├─ legal.ts            the legal information fields
- └─ booking.ts          accommodations, form limits, dates
+ ├─ booking.ts          accommodations, form limits, dates, calendar
+ ├─ pricing.ts          seasons, prices, price of a stay
+ └─ site-info.ts        practical details
 server/
  ├─ src/server.ts       starts everything from the environment (src/index.ts calls it)
  ├─ src/app.ts          Express app: API, robots.txt, sitemap.xml, built site
@@ -348,6 +365,8 @@ server/
  ├─ src/cli/            logic of the terminal scripts (src/scripts/ only runs it)
  ├─ src/email/          Resend mailer (logs when there is no key)
  ├─ src/legal/          legal information storage
+ ├─ src/requests/       booking requests
+ ├─ src/site/           prices and practical details
  ├─ src/routes/         /api/booking, /api/availability, /api/legal, /api/admin, SEO files
  ├─ src/config/env.ts   every environment variable, validated at startup
  └─ tests/

@@ -32,6 +32,24 @@ export interface BookingRequest {
   message: string;
 }
 
+/** What the owners make of a request. Confirming it takes its dates in the calendar. */
+export const requestStatuses = ["new", "answered", "confirmed", "refused"] as const;
+export type RequestStatus = (typeof requestStatuses)[number];
+
+/** A request as the back office shows it. */
+export interface StoredRequest extends BookingRequest {
+  id: string;
+  /** ISO date and time. */
+  createdAt: string;
+  status: RequestStatus;
+  /** For the owners only. */
+  note: string;
+  /** The price shown to the visitor when they sent it, null if the dates had none. */
+  estimate: number | null;
+  /** The price agreed with the visitor, when it is another one. */
+  agreedPrice: number | null;
+}
+
 /** Nights already taken: from the arrival day to the departure day, which is free again for the next arrival. */
 export interface TakenPeriod {
   place: PlaceId;
@@ -59,6 +77,38 @@ export const isStayTaken = (taken: readonly TakenPeriod[], place: PlaceId, from:
 
 export const isNightTaken = (taken: readonly TakenPeriod[], place: PlaceId, day: string) =>
   taken.some((period) => period.place === place && period.from <= day && day < period.to);
+
+/** How many of each can be rented at once. */
+const units: Record<PlaceId, number> = { grand: 2, petit: 1, maison: 1, chambre: 4, entiere: 1 };
+
+/**
+ * The nights with nothing left to rent, from the dates the owners blocked and the stays they confirmed. A blocked
+ * place is full; confirmed stays fill it once every unit is taken. The guesthouse and its rooms are the same walls:
+ * a stay in the whole house takes the rooms, a taken room takes the whole house.
+ */
+export const fullPeriods = (blocked: readonly TakenPeriod[], stays: readonly TakenPeriod[]): TakenPeriod[] => {
+  const days = [...new Set([...blocked, ...stays].flatMap(({ from, to }) => [from, to]))].sort();
+  const full: TakenPeriod[] = [];
+  for (const place of placeIds) {
+    let last: TakenPeriod | undefined;
+    // Nothing changes between two of these days: looking at the first night of each stretch is enough
+    for (const [i, from] of days.slice(0, -1).entries()) {
+      const staysIn = (id: PlaceId) => stays.filter((stay) => stay.place === id && stay.from <= from && from < stay.to).length;
+      const isFull =
+        isNightTaken(blocked, place, from) ||
+        staysIn(place) >= units[place] ||
+        (place === "chambre" && staysIn("entiere") > 0) ||
+        (place === "entiere" && (staysIn("chambre") > 0 || isNightTaken(blocked, "chambre", from)));
+      if (!isFull) last = undefined;
+      else if (last) last.to = days[i + 1];
+      else {
+        last = { place, from, to: days[i + 1] };
+        full.push(last);
+      }
+    }
+  }
+  return full;
+};
 
 const dayFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
 /** "15 juillet", "1er août". */

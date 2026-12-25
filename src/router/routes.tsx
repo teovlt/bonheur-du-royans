@@ -17,6 +17,7 @@ export const routes: RouteObject[] = [
       { path: paths.chalets, lazy: async () => ({ Component: (await import("@/pages/Chalets")).Chalets }) },
       { path: paths.house, lazy: async () => ({ Component: (await import("@/pages/House")).House }) },
       { path: paths.rooms, lazy: async () => ({ Component: (await import("@/pages/Rooms")).Rooms }) },
+      { path: paths.prices, lazy: async () => ({ Component: (await import("@/pages/Prices")).Prices }) },
       { path: paths.booking, lazy: async () => ({ Component: (await import("@/pages/Booking")).Booking }) },
       { path: paths.legalNotice, lazy: async () => ({ Component: (await import("@/pages/Legal/notice")).LegalNotice }) },
       { path: paths.privacy, lazy: async () => ({ Component: (await import("@/pages/Legal/privacy")).Privacy }) },
@@ -30,7 +31,10 @@ export const routes: RouteObject[] = [
     path: paths.admin,
     lazy: async () => ({ Component: (await import("@/pages/Admin/layout")).AdminLayout }),
     children: [
-      { index: true, lazy: async () => ({ Component: (await import("@/pages/Admin/Users")).AdminUsers }) },
+      { index: true, lazy: async () => ({ Component: (await import("@/pages/Admin/Requests")).AdminRequests }) },
+      { path: paths.adminPricing, lazy: async () => ({ Component: (await import("@/pages/Admin/Pricing")).AdminPricing }) },
+      { path: paths.adminInfo, lazy: async () => ({ Component: (await import("@/pages/Admin/Info")).AdminInfo }) },
+      { path: paths.adminUsers, lazy: async () => ({ Component: (await import("@/pages/Admin/Users")).AdminUsers }) },
       {
         path: paths.adminAvailability,
         lazy: async () => ({ Component: (await import("@/pages/Admin/Availability")).AdminAvailability }),

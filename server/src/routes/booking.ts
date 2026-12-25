@@ -15,8 +15,12 @@ import {
   sayStay,
   today,
 } from "../../../shared/booking.ts";
+import { offerFor, quoteStay, sayEuros } from "../../../shared/pricing.ts";
 import type { AvailabilityStore } from "../availability/store.ts";
 import { escapeHtml, type Mailer } from "../email/mailer.ts";
+import type { RequestStore } from "../requests/store.ts";
+import type { SiteStore } from "../site/store.ts";
+import { loadFullPeriods } from "./availability.ts";
 
 const day = z.string().refine(isDay);
 
@@ -35,19 +39,20 @@ const bookingSchema = z
   .refine(({ from, to }) => from < to, { path: ["to"] })
   .refine(({ place, guests }) => guests <= (findPlace(place) as Place).max, { path: ["guests"] });
 
-export const bookingEmail = (request: BookingRequest, siteName: string) => {
+export const bookingEmail = (request: BookingRequest, estimate: number | null, siteName: string) => {
   const place = findPlace(request.place) as Place;
   const rows = [
     ["Hébergement", `${place.name} (${place.village})`],
     ["Dates", `${sayStay(request.from, request.to)}, ${plural(nightsBetween(request.from, request.to), "nuit")}`],
     ["Voyageurs", String(request.guests)],
+    ["Prix estimé", estimate === null ? "à fixer ensemble" : sayEuros(estimate)],
     ["Nom", request.name],
     ["Téléphone", request.phone],
     ["E-mail", request.email],
     ["Message", request.message || "(aucun)"],
   ] as const;
   const footer =
-    "Répondez à cet e-mail pour écrire au voyageur. Une fois le séjour confirmé, bloquez les dates dans l’administration du site.";
+    "Répondez à cet e-mail pour écrire au voyageur, puis confirmez le séjour dans l’administration du site : ses dates seront prises dans le calendrier.";
   return {
     subject: `[${siteName}] Demande de réservation : ${place.name}, ${sayStay(request.from, request.to)}`,
     text: `${rows.map(([label, value]) => `${label} : ${value}`).join("\n")}\n\n${footer}`,
@@ -61,18 +66,38 @@ export const bookingEmail = (request: BookingRequest, siteName: string) => {
   };
 };
 
+/** Tells the visitor their request arrived. It repeats nothing they typed: the form cannot be used to write to others. */
+export const receiptEmail = ({ place, from, to }: BookingRequest, phone: string, siteName: string) => {
+  const lines = [
+    "Bonjour,",
+    `Nous avons bien reçu votre demande : ${(findPlace(place) as Place).name}, ${sayStay(from, to)}.`,
+    `Le séjour n’est pas encore réservé : nous vous répondons vite, par téléphone ou par e-mail. Une question ? Appelez-nous au ${phone}.`,
+    `À bientôt,\n${siteName}`,
+  ];
+  return {
+    subject: `Votre demande de réservation · ${siteName}`,
+    text: lines.join("\n\n"),
+    html: lines.map((line) => `<p>${escapeHtml(line).replace("\n", "<br>")}</p>`).join("\n"),
+  };
+};
+
 interface BookingRouterOptions {
   mailer: Mailer;
   availability: AvailabilityStore;
-  /** Where requests go. Unset: they are only logged. */
+  requests: RequestStore;
+  site: SiteStore;
+  /** Who is told about a request. Unset: it is only in the back office. */
   to?: string;
   siteName: string;
   /** Requests per visitor IP per hour. */
   limit?: number;
 }
 
-/** POST /api/booking: emails the request to CONTACT_EMAIL, with Reply-To set to the visitor. Nothing is booked by itself. */
-export const bookingRouter = ({ mailer, availability, to, siteName, limit = 5 }: BookingRouterOptions) => {
+/**
+ * POST /api/booking: keeps the request for the back office, emails it to CONTACT_EMAIL (Reply-To: the visitor) and
+ * tells the visitor it arrived. Nothing is booked by itself.
+ */
+export const bookingRouter = ({ mailer, availability, requests, site, to, siteName, limit = 5 }: BookingRouterOptions) => {
   const router = Router();
 
   const send: RequestHandler = async (req, res) => {
@@ -89,15 +114,20 @@ export const bookingRouter = ({ mailer, availability, to, siteName, limit = 5 }:
     }
     const request = parsed.data;
 
-    if (isStayTaken(await availability.get(), request.place, request.from, request.to)) {
+    if (isStayTaken(await loadFullPeriods(availability, requests), request.place, request.from, request.to)) {
       res.status(409).json({ error: "These dates are taken" });
       return;
     }
 
-    if (!to) {
-      console.warn("Booking request received but CONTACT_EMAIL is unset: it was not sent anywhere.", request);
-    } else {
-      await mailer.send({ to, replyTo: request.email, ...bookingEmail(request, siteName) });
+    const [pricing, info] = await Promise.all([site.pricing.get(), site.info.get()]);
+    const estimate = quoteStay(pricing, offerFor(request.place, request.guests), request.from, request.to)?.total ?? null;
+    await requests.add(request, estimate);
+
+    // The request is safe from here on: an email that fails must not make the visitor send it again
+    const emails = [mailer.send({ to: request.email, replyTo: to ?? info.email, ...receiptEmail(request, info.phone, siteName) })];
+    if (to) emails.push(mailer.send({ to, replyTo: request.email, ...bookingEmail(request, estimate, siteName) }));
+    for (const result of await Promise.allSettled(emails)) {
+      if (result.status === "rejected") console.error("Booking request kept, but an email about it was not sent:", result.reason);
     }
     res.status(202).json({ sent: true });
   };

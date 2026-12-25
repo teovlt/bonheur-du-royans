@@ -25,7 +25,7 @@ describe("Availability page", () => {
   it("lists what is to come, soonest first, and frees dates", async () => {
     let saved: unknown;
     mockApi({
-      "GET /api/availability": json(200, periods),
+      "GET /api/admin/availability": json(200, periods),
       "PUT /api/admin/availability": (body) => {
         saved = body;
         return json(200, body);
@@ -40,7 +40,7 @@ describe("Availability page", () => {
   });
 
   it("blocks new dates", async () => {
-    mockApi({ "GET /api/availability": json(200, []), "PUT /api/admin/availability": (body) => json(200, body) });
+    mockApi({ "GET /api/admin/availability": json(200, []), "PUT /api/admin/availability": (body) => json(200, body) });
     renderPage(<AdminAvailability />);
     expect(await screen.findByText(/Aucune date bloquée/)).toBeInTheDocument();
     await block("2099-07-01", "2099-07-08");
@@ -50,7 +50,7 @@ describe("Availability page", () => {
   });
 
   it("refuses dates in the wrong order or already blocked", async () => {
-    mockApi({ "GET /api/availability": json(200, periods) });
+    mockApi({ "GET /api/admin/availability": json(200, periods) });
     renderPage(<AdminAvailability />);
     await block("2099-07-08", "2099-07-01");
     expect(toast.error).toHaveBeenLastCalledWith("Le départ doit être après l’arrivée.");
@@ -59,7 +59,7 @@ describe("Availability page", () => {
   });
 
   it("says when saving failed, and keeps the form", async () => {
-    mockApi({ "GET /api/availability": json(200, []), "PUT /api/admin/availability": json(500) });
+    mockApi({ "GET /api/admin/availability": json(200, []), "PUT /api/admin/availability": json(500) });
     renderPage(<AdminAvailability />);
     await block("2099-07-01", "2099-07-08");
     await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("La mise à jour a échoué."));
@@ -67,7 +67,7 @@ describe("Availability page", () => {
   });
 
   it("says when the calendar cannot be loaded", async () => {
-    mockApi({ "GET /api/availability": json(500) });
+    mockApi({ "GET /api/admin/availability": json(500) });
     renderPage(<AdminAvailability />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Impossible de charger");
   });

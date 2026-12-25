@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import logo from "@/assets/logo-blanc.svg";
 import { buttonStyle, container } from "@/components/site/blocks";
-import { email, phone } from "@/content/stay";
+import { phoneHref, useSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /** Who made the site: credited in the footer and on the legal notice. */
@@ -11,16 +11,20 @@ export const AUTHOR = { name: "Téo Villet", url: "https://teovillet.fr" } as co
 
 export const Footer = () => {
   const { t } = useTranslation();
+  const { phone, email } = useSite().info;
 
   return (
     <footer id="contact" className="bg-ink text-white">
       <div className={cn(container, "grid gap-14 py-14 desk:grid-cols-[6fr_5fr] desk:pt-20")}>
         <div className="flex flex-col items-start gap-5">
           <h2 className="font-display text-[32px] uppercase leading-[1.15] desk:text-5xl">Une question ? Appelez-nous</h2>
-          <a href={phone.href} className={cn(buttonStyle, "min-h-[60px] text-2xl")}>
-            {phone.label}
+          <a href={phoneHref(phone)} className={cn(buttonStyle, "min-h-[60px] text-2xl")}>
+            {phone}
           </a>
-          <a href={`mailto:${email}`} className="py-2 font-bold underline underline-offset-[5px]">
+          <a
+            href={`mailto:${email}`}
+            className="py-2 font-bold underline underline-offset-[5px] transition-[text-underline-offset,color] hover:text-sky hover:underline-offset-8"
+          >
             {email}
           </a>
         </div>
@@ -52,7 +56,7 @@ export const Footer = () => {
         </nav>
         <p>
           {t("footer.madeBy")}{" "}
-          <a href={AUTHOR.url} className="underline">
+          <a href={AUTHOR.url} className="underline hover:text-sky">
             {AUTHOR.name}
           </a>
         </p>

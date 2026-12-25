@@ -8,10 +8,11 @@ import { cn } from "@/lib/utils";
 export const container = "mx-auto w-full max-w-[1280px] px-5 desk:px-12";
 export const heading = "font-display text-[32px] text-burgundy uppercase leading-[1.15] desk:text-5xl";
 export const whiteCard = "border-sky-edge border-b-4 bg-white";
-export const textLink = "py-2 font-bold text-raspberry underline underline-offset-[5px] hover:text-burgundy";
+export const textLink =
+  "py-2 font-bold text-raspberry underline underline-offset-[5px] transition-[text-underline-offset,color] hover:text-burgundy hover:underline-offset-8";
 /** Pressing the button in: its edge gets thinner and it moves down by as much. */
 export const buttonStyle =
-  "inline-flex min-h-[54px] items-center justify-center whitespace-nowrap rounded-[2px] border-raspberry-edge border-b-4 bg-raspberry px-7 font-bold text-[17px] text-white hover:mt-0.5 hover:border-b-2";
+  "inline-flex min-h-[54px] items-center justify-center whitespace-nowrap rounded-[2px] border-raspberry-edge border-b-4 bg-raspberry px-7 font-bold text-[17px] text-white transition-[background-color,translate] hover:translate-y-0.5 hover:border-b-2 hover:bg-[#d91d4a] active:translate-y-1 active:border-b-0";
 
 export const Section = ({ children, className }: { children: ReactNode; className?: string }) => (
   <section className={className}>
@@ -33,7 +34,7 @@ export const Planks = ({ items, dark = false }: { items: readonly (readonly [tex
         key={text}
         style={{ width: `${width}%` }}
         className={cn(
-          "border-b-4 px-[22px] py-[13px] font-medium leading-[1.45]",
+          "plank border-b-4 px-[22px] py-[13px] font-medium leading-[1.45]",
           dark ? "border-burgundy-edge bg-burgundy text-white" : "border-sky-edge bg-white",
         )}
       >
@@ -59,7 +60,7 @@ export const PageHero = ({
 }) => (
   <section className="bg-sky">
     <div className={cn(container, "grid items-end gap-6 pt-10 desk:grid-cols-2 desk:gap-14")}>
-      <div className="flex flex-col items-start gap-6 desk:pb-16">
+      <div className="hero-text flex flex-col items-start gap-6 desk:pb-16">
         <h1 className="font-display text-[52px] text-burgundy uppercase leading-[1.12] desk:text-7xl">{title}</h1>
         <p className="max-w-[540px] text-[21px] leading-normal">{text}</p>
         <p className="font-bold text-xl">{price}</p>
@@ -83,38 +84,43 @@ export const BookingStrip = ({ title, text, bookingUrl }: { title: string; text:
   </section>
 );
 
-/** Rows with a name and one value per column. */
+/** Rows with a name and one value per column. Scrolls sideways when there are more columns than fit. */
 export const CompareTable = ({
   label,
   columns,
   rows,
 }: {
   label: string;
-  columns: readonly [string, string];
-  rows: readonly (readonly [string, string, string])[];
+  columns: readonly string[];
+  rows: readonly (readonly string[])[];
 }) => (
-  <table aria-label={label} className="w-full border-separate border-spacing-0 text-left text-base leading-[1.4] desk:text-lg">
-    <thead>
-      <tr className="*:border-burgundy-edge *:border-b-4 *:bg-burgundy *:px-2.5 *:py-[13px] *:text-white desk:*:px-[22px] desk:*:py-4">
-        <td className="w-[34%]" />
-        {columns.map((column) => (
-          <th key={column} scope="col" className="w-[33%]">
-            {column}
-          </th>
-        ))}
-      </tr>
-    </thead>
-    <tbody>
-      {rows.map(([name, ...values]) => (
-        <tr key={name} className="*:border-[#c9ddea] *:border-b-2 *:bg-white *:px-2.5 *:py-[13px] desk:*:px-[22px] desk:*:py-[15px]">
-          <th scope="row" className="text-burgundy">
-            {name}
-          </th>
-          {columns.map((column, i) => (
-            <td key={column}>{values[i]}</td>
+  <div className="overflow-x-auto">
+    <table aria-label={label} className="w-full border-separate border-spacing-0 text-left text-base leading-[1.4] desk:text-lg">
+      <thead>
+        <tr className="*:border-burgundy-edge *:border-b-4 *:bg-burgundy *:px-2.5 *:py-[13px] *:text-white desk:*:px-[22px] desk:*:py-4">
+          <td className="w-[34%]" />
+          {columns.map((column) => (
+            <th key={column} scope="col">
+              {column}
+            </th>
           ))}
         </tr>
-      ))}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {rows.map(([name, ...values]) => (
+          <tr
+            key={name}
+            className="*:transition-colors hover:*:bg-mist *:border-[#c9ddea] *:border-b-2 *:bg-white *:px-2.5 *:py-[13px] desk:*:px-[22px] desk:*:py-[15px]"
+          >
+            <th scope="row" className="text-burgundy">
+              {name}
+            </th>
+            {columns.map((column, i) => (
+              <td key={column}>{values[i]}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
 );

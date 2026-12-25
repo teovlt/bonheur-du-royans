@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app.ts";
 import { type Auth, createAuth } from "../src/auth/auth.ts";
 import { type AvailabilityStore, createAvailabilityStore } from "../src/availability/store.ts";
+import { createRequestStore } from "../src/requests/store.ts";
 import { SITE_URL, signedInCookie } from "./helpers/admin-session.ts";
 import { useTestDatabase } from "./helpers/database.ts";
 
@@ -14,7 +15,7 @@ let app: ReturnType<typeof createApp>;
 beforeEach(() => {
   auth = createAuth(database.db, { secret: "x".repeat(32), baseURL: SITE_URL });
   availability = createAvailabilityStore(database.db);
-  app = createApp({ auth, availability });
+  app = createApp({ auth, availability, requests: createRequestStore(database.db) });
 });
 
 const periods = [{ place: "grand" as const, from: "2027-07-10", to: "2027-07-13" }];

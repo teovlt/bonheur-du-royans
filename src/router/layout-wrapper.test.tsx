@@ -7,7 +7,7 @@ import { LayoutWrapper } from "./layout-wrapper";
 describe("Public pages' frame", () => {
   it("starts a page at its top and goes to the footer for Contact", async () => {
     renderPage(<LayoutWrapper />);
-    expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
     await userEvent
       .setup()
       .click(within(screen.getByRole("navigation", { name: "Menu principal" })).getByRole("link", { name: "Contact" }));

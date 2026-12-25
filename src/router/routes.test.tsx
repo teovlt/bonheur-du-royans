@@ -1,4 +1,6 @@
 import { emptyLegalInfo } from "@shared/legal";
+import { emptyPricing } from "@shared/pricing";
+import { defaultSiteInfo } from "@shared/site-info";
 import { render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -19,6 +21,7 @@ describe("the app's pages", () => {
     ["/chalets", "Les chalets en A"],
     ["/maison", "La maison"],
     ["/chambres", "Les chambres d’hôte"],
+    ["/tarifs", "Tarifs"],
     ["/reserver", "Réserver"],
     ["/mentions-legales", "Mentions légales"],
     ["/confidentialite", "Politique de confidentialité"],
@@ -34,7 +37,10 @@ describe("the app's pages", () => {
   });
 
   it.each([
-    ["/admin", "Administrateurs"],
+    ["/admin", "Demandes"],
+    ["/admin/users", "Administrateurs"],
+    ["/admin/tarifs", "Tarifs"],
+    ["/admin/infos", "Infos pratiques"],
     ["/admin/availability", "Disponibilités"],
     ["/admin/backups", "Sauvegardes"],
     ["/admin/legal", "Informations légales"],
@@ -44,7 +50,9 @@ describe("the app's pages", () => {
     vi.mocked(authClient.admin.listUsers).mockResolvedValue(ok({ users: [] }) as never);
     mockApi({
       "GET /api/legal": json(200, emptyLegalInfo()),
-      "GET /api/availability": json(200, []),
+      "GET /api/admin/availability": json(200, []),
+      "GET /api/admin/requests": json(200, []),
+      "GET /api/site": json(200, { pricing: emptyPricing(), info: defaultSiteInfo() }),
       "GET /api/admin/backups": json(200, { enabled: true, schedule: null, emailsCopies: false, backups: [] }),
     });
     open(url);
