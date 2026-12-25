@@ -2,13 +2,14 @@ import { paths } from "@shared/routes";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonStyle } from "@/components/site/blocks";
+import { ChaletDoor, doorInput, PasswordInput } from "@/components/site/chalet-door";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { usePageMeta } from "@/lib/page-meta";
+import { cn } from "@/lib/utils";
 
 /** Sign-in to the back office. There is no sign-up: accounts are created by an admin, from /admin. */
 export const Login = () => {
@@ -37,43 +38,28 @@ export const Login = () => {
   };
 
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>
-            <h1>{t("login.title")}</h1>
-          </CardTitle>
-          <CardDescription>{t("login.description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email">{t("login.email")}</Label>
-              <Input id="email" name="email" type="email" autoComplete="username" required />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="password">{t("login.password")}</Label>
-              <Input id="password" name="password" type="password" autoComplete="current-password" required />
-            </div>
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
-            <Button type="submit" disabled={submitting}>
-              {t("login.submit")}
-            </Button>
-            <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
-              <Link to={paths.forgotPassword} className="underline">
-                {t("login.forgotPassword")}
-              </Link>
-              <Link to={paths.home} className="underline">
-                {t("login.backToSite")}
-              </Link>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </main>
+    <ChaletDoor title={t("login.title")} description={t("login.description")}>
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="email">{t("login.email")}</Label>
+          <Input id="email" name="email" type="email" autoComplete="username" required className={doorInput} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="password">{t("login.password")}</Label>
+          <PasswordInput id="password" name="password" autoComplete="current-password" required />
+        </div>
+        {error && (
+          <p role="alert" className="border-destructive border-l-4 bg-destructive/10 px-3 py-2 font-medium text-destructive">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={submitting} className={cn(buttonStyle, "cursor-pointer disabled:opacity-60")}>
+          {t("login.submit")}
+        </button>
+        <Link to={paths.forgotPassword} className="self-start font-medium text-burgundy underline underline-offset-4 hover:text-raspberry">
+          {t("login.forgotPassword")}
+        </Link>
+      </form>
+    </ChaletDoor>
   );
 };

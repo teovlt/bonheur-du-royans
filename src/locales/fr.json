@@ -16,12 +16,14 @@
   },
   "login": {
     "title": "Connexion",
-    "description": "Accès réservé à l'administration du site.",
+    "description": "L’entrée des propriétaires.",
     "email": "Email",
     "password": "Mot de passe",
     "submit": "Se connecter",
     "backToSite": "Retour au site",
-    "forgotPassword": "Mot de passe oublié ?"
+    "forgotPassword": "Mot de passe oublié ?",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe"
   },
   "admin": {
     "title": "Administration",

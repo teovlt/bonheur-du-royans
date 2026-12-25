@@ -2,13 +2,13 @@ import { paths } from "@shared/routes";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { buttonStyle } from "@/components/site/blocks";
+import { ChaletDoor, PasswordInput } from "@/components/site/chalet-door";
 import { Label } from "@/components/ui/label";
 import { authClient, MIN_PASSWORD_LENGTH } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { usePageMeta } from "@/lib/page-meta";
+import { cn } from "@/lib/utils";
 
 /**
  * Where the reset email leads: Better Auth checks the link, then sends the visitor here with `?token=…`, or with
@@ -41,7 +41,10 @@ export const ResetPassword = () => {
       return (
         <>
           <p role="alert">{t("resetPassword.invalidLink")}</p>
-          <Link to={paths.forgotPassword} className="text-sm underline">
+          <Link
+            to={paths.forgotPassword}
+            className="self-start font-medium text-burgundy underline underline-offset-4 hover:text-raspberry"
+          >
             {t("resetPassword.askAgain")}
           </Link>
         </>
@@ -50,30 +53,22 @@ export const ResetPassword = () => {
       return (
         <>
           <p role="status">{t("resetPassword.done")}</p>
-          <Button asChild>
-            <Link to={paths.login}>{t("login.submit")}</Link>
-          </Button>
+          <Link to={paths.login} className={buttonStyle}>
+            {t("login.submit")}
+          </Link>
         </>
       );
     return (
       <form onSubmit={(event) => onSubmit(event, token)} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <Label htmlFor="new-password">{t("admin.account.newPassword")}</Label>
-          <Input
-            id="new-password"
-            name="newPassword"
-            type="password"
-            required
-            minLength={MIN_PASSWORD_LENGTH}
-            autoComplete="new-password"
-          />
+          <PasswordInput id="new-password" name="newPassword" required minLength={MIN_PASSWORD_LENGTH} autoComplete="new-password" />
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="confirm-password">{t("resetPassword.confirm")}</Label>
-          <Input
+          <PasswordInput
             id="confirm-password"
             name="confirmPassword"
-            type="password"
             required
             minLength={MIN_PASSWORD_LENGTH}
             autoComplete="new-password"
@@ -81,28 +76,20 @@ export const ResetPassword = () => {
         </div>
         <p className="text-sm text-muted-foreground">{t("admin.users.passwordHint", { count: MIN_PASSWORD_LENGTH })}</p>
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="border-destructive border-l-4 bg-destructive/10 px-3 py-2 font-medium text-destructive">
             {error}
           </p>
         )}
-        <Button type="submit" disabled={submitting}>
+        <button type="submit" disabled={submitting} className={cn(buttonStyle, "cursor-pointer disabled:opacity-60")}>
           {t("resetPassword.submit")}
-        </Button>
+        </button>
       </form>
     );
   };
 
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-12">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>
-            <h1>{t("resetPassword.title")}</h1>
-          </CardTitle>
-          <CardDescription>{t("resetPassword.description")}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">{content()}</CardContent>
-      </Card>
-    </main>
+    <ChaletDoor title={t("resetPassword.title")} description={t("resetPassword.description")}>
+      {content()}
+    </ChaletDoor>
   );
 };

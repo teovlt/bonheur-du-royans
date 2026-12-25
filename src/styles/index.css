@@ -129,6 +129,17 @@
     background-size: 100% 3px;
   }
 }
+/* The sign-in chalet: its attic lights up while the form is being filled in */
+.attic-window {
+  fill: #24303a;
+  transition:
+    fill 500ms ease-out,
+    filter 500ms ease-out;
+  .chalet:focus-within & {
+    fill: #ffd97a;
+    filter: drop-shadow(0 0 16px #ffd97a);
+  }
+}
 /* The answers slide open */
 .slide-open {
   interpolate-size: allow-keywords;

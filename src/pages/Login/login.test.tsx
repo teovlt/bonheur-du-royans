@@ -26,6 +26,17 @@ describe("Login page", () => {
     expect(document.title).toBe("Connexion · Le Bonheur du Royans");
   });
 
+  it("can show the password typed", async () => {
+    setSession(null);
+    renderPage(<Login />, { path: "/login" });
+    const user = userEvent.setup();
+    expect(screen.getByLabelText("Mot de passe")).toHaveAttribute("type", "password");
+    await user.click(screen.getByRole("button", { name: "Afficher le mot de passe" }));
+    expect(screen.getByLabelText("Mot de passe")).toHaveAttribute("type", "text");
+    await user.click(screen.getByRole("button", { name: "Masquer le mot de passe" }));
+    expect(screen.getByLabelText("Mot de passe")).toHaveAttribute("type", "password");
+  });
+
   it("shows a translated error on a wrong password", async () => {
     setSession(null);
     signIn.mockResolvedValue(failed("INVALID_EMAIL_OR_PASSWORD") as never);
