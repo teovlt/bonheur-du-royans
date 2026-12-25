@@ -1,0 +1,4 @@
+packages:
+  - server
+allowBuilds:
+  mongodb-memory-server: true
