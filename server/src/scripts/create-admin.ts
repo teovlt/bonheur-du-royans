@@ -7,7 +7,7 @@ import { env } from "../config/env.ts";
 
 /**
  * Creates a back-office account (dev or admin) from the terminal, so no password has to sit in the environment:
- *   docker compose exec app node src/scripts/create-admin.ts      (production)
+ *   docker compose exec bonheur-du-royans-app node src/scripts/create-admin.ts      (production)
  *   pnpm --filter server create-admin                             (development)
  * Given the email of an existing account, it sets a new password instead. The logic lives in src/cli/.
  */

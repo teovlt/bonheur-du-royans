@@ -64,7 +64,7 @@ production the API serves the built front-end itself, on one port.
    `https://`), `AUTH_SECRET` and `BACKUP_ENCRYPTION_KEY` (each `openssl rand -hex 32`, two different values), your
    own `ADMIN_EMAIL` / `ADMIN_PASSWORD`, and the [Resend](#booking-requests-and-emails) variables. Save
    `BACKUP_ENCRYPTION_KEY` in your password manager now: see [Backups](#backups).
-4. **Domains**: add the domain on service `app`, port `3000`, HTTPS on.
+4. **Domains**: add the domain on service `bonheur-du-royans-app`, port `3000`, HTTPS on.
 5. **Deploy**. The app waits for MongoDB to be healthy, creates your dev account, then reports healthy itself.
 6. Sign in at `https://<domain>/admin`, change the password, then delete `ADMIN_PASSWORD` from the environment.
 
@@ -83,8 +83,8 @@ The site answers on `http://127.0.0.1:3000`, from the VPS itself only (see
 
 | Service | Role | Reachable from |
 | --- | --- | --- |
-| `app` | API under `/api`, built site for every other path, health check on `/healthz` | the reverse proxy, port 3000 |
-| `mongo` | MongoDB 8. Its data lives in the `mongo-data` volume and survives redeploys | the `app` service only |
+| `bonheur-du-royans-app` | API under `/api`, built site for every other path, health check on `/healthz` | the reverse proxy, port 3000 |
+| `mongo` | MongoDB 8. Its data lives in the `mongo-data` volume and survives redeploys | the `bonheur-du-royans-app` service only |
 
 Backups are written to the `backups` volume. `docker compose down` keeps both volumes; `docker compose down -v`
 **deletes the database and the backups on the server**.
@@ -124,7 +124,7 @@ types `/admin/backups` gets "page not found", and the API answers 403). Better A
   exists, which also signs that account out everywhere. The way back in when no email can be sent:
 
   ```bash
-  docker compose exec app node src/scripts/create-admin.ts   # production
+  docker compose exec bonheur-du-royans-app node src/scripts/create-admin.ts   # production
   pnpm --filter server create-admin                          # development
   ```
 
@@ -205,7 +205,7 @@ night, week-end and week in each season. `quoteStay` in [`shared/pricing.ts`](sh
 booking page, the simulator and the server: whole weeks from the arrival, then a week-end (two nights from a Friday) or
 nights, else a share of the week. Extras are listed on `/tarifs` but not added to the total.
 
-**Without `RESEND_API_KEY`, nothing is sent**: every email is printed in the app's logs (`docker compose logs app`,
+**Without `RESEND_API_KEY`, nothing is sent**: every email is printed in the app's logs (`docker compose logs bonheur-du-royans-app`,
 or the terminal of `pnpm dev`), which is enough in development.
 
 ### Setting up Resend
@@ -258,11 +258,11 @@ The restore script runs in the app container, which already has the key. A file 
 volume; to restore a downloaded or emailed file, copy it into the container first.
 
 ```bash
-docker compose cp ./demo-site-2026-12-08T03-00-00Z.jxbk app:/backups/           # only for a file from elsewhere
-docker compose exec app node src/scripts/restore-backup.ts <file> --check       # decrypt and list, change nothing
-docker compose exec app node src/scripts/restore-backup.ts <file>               # into an empty database
-docker compose exec app node src/scripts/restore-backup.ts <file> --replace     # overwrite the current data
-docker compose restart app
+docker compose cp ./demo-site-2026-12-08T03-00-00Z.jxbk bonheur-du-royans-app:/backups/           # only for a file from elsewhere
+docker compose exec bonheur-du-royans-app node src/scripts/restore-backup.ts <file> --check       # decrypt and list, change nothing
+docker compose exec bonheur-du-royans-app node src/scripts/restore-backup.ts <file>               # into an empty database
+docker compose exec bonheur-du-royans-app node src/scripts/restore-backup.ts <file> --replace     # overwrite the current data
+docker compose restart bonheur-du-royans-app
 ```
 
 Without `--replace` the script refuses to touch a collection that already holds documents. With it, it asks you to

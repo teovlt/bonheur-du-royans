@@ -1,13 +1,13 @@
 # Le Bonheur du Royans — the whole site in one stack: the app (API + built front-end) and its MongoDB.
 #
 # Dokploy: create a "Docker Compose" app pointing at this file, turn on "Isolated Deployment",
-#          then attach the domain to the "app" service on port 3000 (Domains tab).
+#          then attach the domain to the "bonheur-du-royans-app" service on port 3000 (Domains tab).
 # Anywhere else: `docker compose up -d` also loads compose.override.yaml, which opens the ports on localhost.
 #
 # Settings go in a .env file next to this one (Dokploy's Environment tab writes it): see .env.example.
 
 services:
-  app:
+  bonheur-du-royans-app:
     build: .
     restart: unless-stopped
     env_file:

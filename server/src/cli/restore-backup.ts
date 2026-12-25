@@ -44,5 +44,5 @@ export const restoreBackup = async ({ db, encrypted, key, replace, confirm }: Re
   }
   const restored = await restoreArchive(db, encrypted, key, { replace });
   const total = Object.values(restored).reduce((sum, count) => sum + count, 0);
-  return `Restored ${total} documents into "${db.databaseName}". Restart the app: docker compose restart app`;
+  return `Restored ${total} documents into "${db.databaseName}". Restart the app: docker compose restart bonheur-du-royans-app`;
 };

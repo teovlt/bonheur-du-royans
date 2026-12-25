@@ -27,7 +27,7 @@ export const logSeedResult = (result: SeedResult, email?: string) => {
     console.log(`First account (dev) created: ${email}. Sign in at /login, then change its password and remove ADMIN_PASSWORD.`);
   } else if (result === "not-configured") {
     console.warn(
-      "No admin account yet. Set ADMIN_EMAIL and ADMIN_PASSWORD and restart, or run: docker compose exec app node src/scripts/create-admin.ts",
+      "No admin account yet. Set ADMIN_EMAIL and ADMIN_PASSWORD and restart, or run: docker compose exec bonheur-du-royans-app node src/scripts/create-admin.ts",
     );
   }
 };

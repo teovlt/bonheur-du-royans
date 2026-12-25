@@ -3,7 +3,7 @@
 # VPS without Dokploy. Change APP_PORT if 3000 is taken.
 
 services:
-  app:
+  bonheur-du-royans-app:
     ports:
       - "127.0.0.1:${APP_PORT:-3000}:3000"
 
